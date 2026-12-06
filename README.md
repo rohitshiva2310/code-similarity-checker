@@ -4,7 +4,7 @@ A full-stack web app that finds copied code and text. Create a workspace, upload
 
 It uses the **winnowing** algorithm (Schleimer, Wilkerson & Aiken, SIGMOD 2003), the same idea behind Stanford's MOSS, with fingerprints stored in an **indexed PostgreSQL table** so a new upload is only compared with submissions that actually share fingerprints instead of with every file (no O(N²) brute force).
 
-**Live demo:** _add your Vercel URL here_
+**Live demo:** https://code-similarity-checker.vercel.app
 
 ## Features
 
