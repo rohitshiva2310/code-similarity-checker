@@ -2,22 +2,16 @@
 
 A full-stack web app that finds copied code and text. Create a workspace, upload or paste submissions, and get a ranked list of the most similar pairs, plus a side-by-side viewer that highlights every matching block.
 
-It uses the **winnowing** algorithm (Schleimer, Wilkerson & Aiken, SIGMOD 2003), the same idea behind Stanford's MOSS, with fingerprints stored in an **indexed PostgreSQL table** so a new upload is only compared with submissions that actually share fingerprints instead of with every file (no O(N²) brute force).
+It uses the **winnowing** document-fingerprinting algorithm (Schleimer, Wilkerson & Aiken, *Winnowing: Local Algorithms for Document Fingerprinting*, SIGMOD 2003), with fingerprints stored in an **indexed PostgreSQL table** so a new upload is only compared with submissions that actually share fingerprints instead of with every file (no O(N²) brute force).
 
 **Live demo:** https://code-similarity-checker.vercel.app
 
 ## Features
 
-- **Code mode** for C, C++, Java, Python and JavaScript/TypeScript. Renaming variables, changing numbers or strings, editing comments and reformatting do not hide copying.
-- **Prose mode** for essays and reports. Case, spacing, punctuation and line breaks are ignored.
-- **Batch upload:** up to 50 files plus pasted text in one go. Files in the same batch are compared with each other.
-- **Starter-code exclusion:** mark a template file and its fingerprints are ignored when scoring, so shared boilerplate doesn't cause false positives.
-- **Two kinds of score:** Jaccard similarity, plus "% of A found in B" and "% of B found in A". The second catches a small file pasted into a large one, which Jaccard alone underrates.
-- **Ranked leaderboard:** red ≥ 70%, amber 40–69%, green < 40%.
-- **Similarity heatmap:** an N × N matrix of every pair. "Group similar" ordering puts files that copied from each other side by side, so a cheating ring shows up as one red block; an A–Z order is also available.
-- **Exports:** download all pairs as a CSV (opens in Excel / Google Sheets, with a link to each comparison), and save any comparison as a PDF with its colored highlights.
-- **Side-by-side diff viewer:** one color per matching block on both sides; click a block to jump to its match.
-- **No accounts:** each workspace is an unguessable UUID link, and your browser remembers your own workspaces. Light and dark mode follow your system setting.
+- **Code and prose modes:** C, C++, Java, Python and JavaScript/TypeScript, where renamed variables, edited comments and reformatting don't hide copying, plus essays and reports, where case, spacing and punctuation are ignored.
+- **Batch upload with starter-code exclusion:** up to 50 files plus pasted text at once; code everyone was given is left out of the scores.
+- **Ranked results and heatmap:** a leaderboard colored red / amber / green, and an N × N matrix that groups files which copied from each other.
+- **Side-by-side viewer and exports:** one color per matching block with click-to-jump, PDF export of any comparison, and a CSV of all pairs.
 
 ## Architecture
 
@@ -124,13 +118,3 @@ bash scripts/test-api.sh https://your-app.vercel.app   # same test against produ
 ```
 
 Sample files are in `samples/`. Upload `starter.cpp` first with "This is starter code" ticked, then the rest.
-
-## Limitations and ideas
-
-- Uploading a template after student files doesn't recalculate earlier reports.
-- Python indentation is ignored, so code differing only in block structure may look more similar than it is.
-- Ideas: `.zip` upload, AST-based structural matching.
-
-## References
-
-- S. Schleimer, D. S. Wilkerson, A. Aiken. *Winnowing: Local Algorithms for Document Fingerprinting.* SIGMOD 2003.
