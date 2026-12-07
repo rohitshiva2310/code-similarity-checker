@@ -2,7 +2,6 @@ import sys
 from collections import defaultdict
 
 def word_frequencies(text):
-    """Count how often each word appears."""
     counts = defaultdict(int)
     for word in text.lower().split():
         word = word.strip(".,!?")

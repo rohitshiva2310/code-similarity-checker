@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import { api, type Mode, type UploadResult } from "@/lib/client";
 import { btnPrimary, card, input, muted } from "@/components/ui";
 
-const MAX_FILE_BYTES = 200_000; // matches the server limit
-const MAX_TOTAL_BYTES = 4_000_000; // Vercel rejects request bodies over ~4.5 MB
+const MAX_FILE_BYTES = 200_000; // matches the server-side limit
+const MAX_TOTAL_BYTES = 4_000_000; // stays under Vercel's ~4.5 MB request body limit
 const MAX_FILES = 50;
 
 export function UploadPanel({
@@ -64,7 +64,7 @@ export function UploadPanel({
     try {
       const res = await api<UploadResult>(`/api/workspaces/${workspaceId}/submissions`, {
         method: "POST",
-        body: form, // the browser sets the multipart Content-Type header itself
+        body: form, // browser sets the multipart Content-Type
       });
       setMessage({
         ok: res.created.length ? [`Added ${res.created.length} submission${res.created.length > 1 ? "s" : ""}`] : [],

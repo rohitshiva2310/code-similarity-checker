@@ -15,7 +15,7 @@ export function WorkspaceView({ id }: { id: string }) {
   const [error, setError] = useState<{ message: string; notFound: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Fetch the workspace and put the result into state (used on open + after uploads/deletes)
+  // Loads the workspace on mount and after uploads/deletes
   const apply = useCallback(
     (result: { data: WorkspaceData } | { error: Error & { status?: number } }) => {
       if ("data" in result) {
@@ -44,7 +44,7 @@ export function WorkspaceView({ id }: { id: string }) {
   const load = useCallback(() => fetchWorkspace().then(apply), [fetchWorkspace, apply]);
 
   useEffect(() => {
-    let active = true; // ignore the answer if you've already left the page
+    let active = true; // ignore responses after unmount
     fetchWorkspace().then((r) => active && apply(r));
     return () => {
       active = false;

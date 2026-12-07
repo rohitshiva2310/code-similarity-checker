@@ -6,7 +6,7 @@ import { Leaderboard } from "@/components/Leaderboard";
 import { SimilarityMatrix } from "@/components/SimilarityMatrix";
 import { btn, card } from "@/components/ui";
 
-/** Right-hand card on the workspace page: "Pairs list | Matrix" + CSV download. */
+/** Results card: pairs list / matrix toggle and CSV download. */
 export function ResultsPanel({
   workspaceId,
   reports,
@@ -40,7 +40,7 @@ export function ResultsPanel({
           ))}
         </div>
         {reportCount > 0 && (
-          // A normal link: the server answers with a file, so the browser downloads it
+          // served with Content-Disposition: attachment
           <a href={`/api/workspaces/${workspaceId}/export`} className={`${btn} text-xs`} download>
             Download CSV
           </a>

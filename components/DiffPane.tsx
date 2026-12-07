@@ -2,7 +2,7 @@
 
 import { forwardRef, useMemo } from "react";
 
-/** One color per matched block, same color on both sides. Full class names so Tailwind keeps them. */
+/** One color per matched block. Full class names so Tailwind can detect them. */
 export const BLOCK_COLORS = [
   "bg-rose-200 dark:bg-rose-900/70",
   "bg-amber-200 dark:bg-amber-800/70",
@@ -24,12 +24,12 @@ export interface Range {
 interface Segment {
   text: string;
   block: number | null;
-  first: boolean; // first piece of this block in this pane → gets the scroll-target id
+  first: boolean; // first segment of its block; carries the scroll-target id
 }
 
 /**
- * Cut the text into plain and highlighted pieces. Blocks can overlap on one
- * side; then the lower-numbered block wins the color for that piece.
+ * Splits the text into plain and highlighted segments. Where blocks overlap,
+ * the lower-numbered block determines the color.
  */
 function buildSegments(text: string, ranges: Range[]): Segment[] {
   const cuts = new Set<number>([0, text.length]);
@@ -62,7 +62,7 @@ export const DiffPane = forwardRef<
     filename: string;
     text: string;
     ranges: Range[];
-    wrap: boolean; // prose wraps lines; code keeps lines and shows line numbers
+    wrap: boolean; // wrap lines (prose) instead of showing line numbers (code)
     onBlockClick: (block: number) => void;
   }
 >(function DiffPane({ side, filename, text, ranges, wrap, onBlockClick }, ref) {
@@ -85,7 +85,7 @@ export const DiffPane = forwardRef<
               {Array.from({ length: lineCount }, (_, i) => i + 1).join("\n")}
             </pre>
           )}
-          {/* when printing, long lines wrap instead of being cut off at the page edge */}
+          {/* wrap long lines when printing */}
           <pre className={`flex-1 px-3 py-3 ${wrap ? "whitespace-pre-wrap break-words" : "print:whitespace-pre-wrap print:break-all"}`}>
             {segments.map((seg, i) =>
               seg.block === null ? (

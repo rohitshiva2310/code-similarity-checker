@@ -2,10 +2,9 @@
 #include <vector>
 #include <algorithm>
 using namespace std;
-/* my own work, honest */
 int findIt(vector<int>& nums, int key)
 {
-  int lo = 0, hi = nums.size() - 1;   // bounds
+  int lo = 0, hi = nums.size() - 1;
   while (lo <= hi)
   {
     int m = lo + (hi - lo) / 2;

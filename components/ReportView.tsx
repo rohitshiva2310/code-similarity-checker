@@ -7,7 +7,7 @@ import { DiffPane, blockColor, type Range } from "@/components/DiffPane";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { btn, card, muted } from "@/components/ui";
 
-/** Offset → line number (1-based), using a precomputed list of line starts. */
+/** Maps a character offset to a 1-based line number. */
 function lineFinder(text: string) {
   const starts = [0];
   for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1);
@@ -23,7 +23,7 @@ function lineFinder(text: string) {
   };
 }
 
-/** Scroll a pane (not the whole page) so the block sits near the top third, then flash it. */
+/** Scrolls a pane (not the page) to a block and pulses it. */
 function scrollToBlock(pane: HTMLDivElement | null, side: "a" | "b", block: number) {
   const el = document.getElementById(`${side}-block-${block}`);
   if (!pane || !el) return;
@@ -33,7 +33,7 @@ function scrollToBlock(pane: HTMLDivElement | null, side: "a" | "b", block: numb
     top: pane.scrollTop + (elBox.top - paneBox.top) - pane.clientHeight / 3,
     behavior: "smooth",
   });
-  // flash every piece of this block (a block can span several lines)
+  // a block can be split into several <mark> elements
   pane.querySelectorAll(`mark[data-block="${block}"]`).forEach((m) => {
     m.classList.remove("flash");
     void (m as HTMLElement).offsetWidth; // restart the animation
@@ -89,8 +89,8 @@ export function ReportView({ id }: { id: string }) {
 
   const wrap = report.workspace.mode === "PROSE";
 
-  // "Download PDF" = the browser's own print dialog → "Save as PDF".
-  // The page title becomes the suggested file name.
+  // Opens the print dialog (Save as PDF); the document title is used as the
+  // default file name.
   function downloadPdf() {
     const previous = document.title;
     document.title = `${report!.submissionA.filename} vs ${report!.submissionB.filename} - similarity report`;
@@ -110,7 +110,7 @@ export function ReportView({ id }: { id: string }) {
         </button>
       </div>
 
-      {/* only visible on the printed / PDF page */}
+      {/* print-only header */}
       <p className="mb-2 hidden text-xs text-neutral-500 print:block">
         Similarity Checker report · {report.workspace.title} · {new Date().toLocaleString()} ·{" "}
         {typeof window !== "undefined" ? window.location.href : ""}

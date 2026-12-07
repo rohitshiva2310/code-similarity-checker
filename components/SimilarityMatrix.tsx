@@ -10,7 +10,7 @@ interface PairsData {
   pairs: { id: string; a: string; b: string; score: number }[];
 }
 
-/** Heatmap color buckets (same red / amber / green thresholds as the list). */
+/** Color buckets, aligned with the leaderboard's red / amber / green thresholds. */
 const BUCKETS: { min: number; cls: string; label: string }[] = [
   { min: 0.85, cls: "bg-red-600 text-white", label: "85–100%" },
   { min: 0.7, cls: "bg-red-400 text-white dark:bg-red-500", label: "70–84%" },
@@ -23,17 +23,16 @@ const NO_MATCH = "bg-neutral-100 dark:bg-neutral-800";
 const bucket = (score: number) => BUCKETS.find((b) => score >= b.min)!.cls;
 
 /**
- * "Group similar" order: start from the file with the strongest match, keep
- * adding whichever remaining file is most similar to ANY file already in the
- * current group; when nothing similar is left, start a new group. Files that
- * copied from each other end up next to each other → red squares on the diagonal.
+ * Greedy grouping order: seed a group with the remaining file that has the
+ * strongest match, then repeatedly append the remaining file most similar to
+ * any group member. Similar files end up adjacent, forming blocks on the diagonal.
  */
 function groupSimilar(ids: string[], score: (x: string, y: string) => number): string[] {
   const best = new Map(ids.map((x) => [x, Math.max(0, ...ids.map((y) => (x === y ? 0 : score(x, y))))]));
   const remaining = new Set(ids);
   const order: string[] = [];
   while (remaining.size > 0) {
-    // seed of a new group: the remaining file with the highest single match
+    // seed: remaining file with the highest single match
     let seed = [...remaining][0];
     for (const x of remaining) if (best.get(x)! > best.get(seed)!) seed = x;
     const group = [seed];
@@ -63,7 +62,7 @@ export function SimilarityMatrix({ workspaceId, version }: { workspaceId: string
   const [sort, setSort] = useState<"group" | "name">("group");
   const [hover, setHover] = useState<string | null>(null);
 
-  // (Re)load whenever the workspace changes (upload / delete → new `version`)
+  // Reload when `version` changes (after uploads or deletes)
   useEffect(() => {
     let active = true;
     api<PairsData>(`/api/workspaces/${workspaceId}/pairs`).then(
@@ -85,7 +84,7 @@ export function SimilarityMatrix({ workspaceId, version }: { workspaceId: string
       cell.set(`${p.b}|${p.a}`, { id: p.id, score: p.score });
     }
     const get = (x: string, y: string) => cell.get(`${x}|${y}`);
-    const ids = data.submissions.map((s) => s.id); // already A–Z from the API
+    const ids = data.submissions.map((s) => s.id); // sorted by filename
     const order = sort === "group" ? groupSimilar(ids, (x, y) => get(x, y)?.score ?? 0) : ids;
     return { names, get, order };
   }, [loaded, sort]);
@@ -96,7 +95,7 @@ export function SimilarityMatrix({ workspaceId, version }: { workspaceId: string
     return <p className={`mt-3 text-sm ${muted}`}>Upload at least two submissions to see the matrix.</p>;
 
   const n = view.order.length;
-  const size = Math.max(12, Math.min(36, Math.floor(400 / n))); // cell size in px, so ~all fits in the card
+  const size = Math.max(12, Math.min(36, Math.floor(400 / n))); // cell size (px)
   const showNumbers = size >= 30;
   const [hx, hy] = hover ? hover.split("|") : [null, null];
   const hovered = hx && hy ? view.get(hx, hy) : undefined;

@@ -1,9 +1,7 @@
 import { Suspense } from "react";
 import { WorkspaceView } from "@/components/WorkspaceView";
 
-// Server part of the page. In Next.js 16, `params` (the [id] in the URL) is a
-// Promise. We read it inside <Suspense> so a "Loading…" placeholder shows
-// instantly while the real page streams in.
+// `params` is awaited inside Suspense so the fallback can stream immediately.
 type Props = { params: Promise<{ id: string }> };
 
 export default function Page({ params }: Props) {

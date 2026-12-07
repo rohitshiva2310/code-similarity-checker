@@ -1,5 +1,5 @@
 /**
- * DELETE /api/submissions/:id → removes a submission, its fingerprints and its reports
+ * DELETE /api/submissions/:id  delete a submission (cascades to fingerprints and reports)
  */
 import { db } from "@/lib/db";
 import { ApiError, withErrors, type IdParams } from "@/lib/api";

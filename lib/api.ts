@@ -1,8 +1,6 @@
-/**
- * lib/api.ts — small helpers shared by every API route.
- */
+/** Shared helpers for API route handlers. */
 
-/** Throw this anywhere inside a route to send a clean error to the browser. */
+/** Error carrying an HTTP status; turned into a JSON response by withErrors. */
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -13,9 +11,8 @@ export class ApiError extends Error {
 }
 
 /**
- * Wraps a route handler so that:
- *  - ApiError  → { error: "message" } with that status code (400, 404, …)
- *  - any other crash → 500 + the real error printed in your terminal
+ * Wraps a route handler: ApiError → { error } with its status code;
+ * any other error is logged and returned as a 500.
  */
 export function withErrors<Args extends unknown[]>(
   handler: (...args: Args) => Promise<Response>,
@@ -33,5 +30,5 @@ export function withErrors<Args extends unknown[]>(
   };
 }
 
-/** Next.js 16: route `params` is a Promise. This is its type for `[id]` routes. */
+/** Route context for dynamic `[id]` segments (`params` is a Promise). */
 export type IdParams = { params: Promise<{ id: string }> };

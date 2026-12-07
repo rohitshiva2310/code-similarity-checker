@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* Dark mode follows the computer's setting, but ONLY on screen:
-   printed / PDF pages always use the light colors. */
+/* Dark variant applies on screen only; printed output uses light colors. */
 @custom-variant dark (@media screen and (prefers-color-scheme: dark));
 
 :root {
@@ -16,7 +15,6 @@
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Dark mode follows the computer's setting automatically */
 @media screen and (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -30,7 +28,7 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-/* Brief flash when you jump to a matching block in the compare view */
+/* Highlight pulse after jumping to a matched block */
 @keyframes flash {
   0%, 100% { filter: none; }
   25%, 60% { filter: saturate(3) brightness(0.85); }
@@ -39,8 +37,7 @@ body {
   animation: flash 1.2s ease-out;
 }
 
-/* Printing / "Save as PDF": keep the highlight colors (browsers drop
-   background colors when printing unless told not to) */
+/* Print: keep highlight background colors */
 @media print {
   @page {
     margin: 12mm;

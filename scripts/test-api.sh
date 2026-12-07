@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Stage 4 smoke test. Run from the project root while `npm run dev` is running:
-#   bash scripts/test-api.sh
+# API smoke test. Usage: bash scripts/test-api.sh [base-url]
+# Defaults to http://localhost:3000 (run `npm run dev` first).
 set -e
 B="${1:-http://localhost:3000}/api"
 json() { node -e "const j=JSON.parse(require('fs').readFileSync(0,'utf8')); $1"; }
 
 echo "1) Creating a CODE workspace..."
 ID=$(curl -sf -X POST "$B/workspaces" -H 'Content-Type: application/json' \
-  -d '{"title":"Stage 4 test","mode":"CODE"}' | json 'console.log(j.id)')
+  -d '{"title":"API smoke test","mode":"CODE"}' | json 'console.log(j.id)')
 echo "   workspace id: $ID"
 
 echo "2) Uploading 5 files + 1 pasted snippet in ONE request..."
@@ -30,5 +30,5 @@ curl -sf "$B/reports/$(cat /tmp/csc_report_id)" | json '
   console.log("    B (" + j.submissionB.filename + "):", JSON.stringify(j.submissionB.rawContent.slice(s.bStart, s.bStart + 50)) + "...");'
 
 echo "5) Cleaning up (deleting the test workspace)..."
-curl -sf -X DELETE "$B/workspaces/$ID" > /dev/null && echo "   deleted ✔"
-echo "All good! 🎉"
+curl -sf -X DELETE "$B/workspaces/$ID" > /dev/null && echo "   deleted"
+echo "All checks passed."

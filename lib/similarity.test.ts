@@ -26,7 +26,6 @@ const compare = (a: string, b: string, opts: FingerprintOptions, exclude?: Set<b
 const cppOriginal = `#include <bits/stdc++.h>
 using namespace std;
 
-// Binary search for target in a sorted array
 int binarySearch(vector<int>& arr, int target) {
     int low = 0, high = arr.size() - 1;
     while (low <= high) {
@@ -56,10 +55,9 @@ const cppRenamed = `#include <iostream>
 #include <vector>
 #include <algorithm>
 using namespace std;
-/* my own work, honest */
 int findIt(vector<int>& nums, int key)
 {
-  int lo = 0, hi = nums.size() - 1;   // bounds
+  int lo = 0, hi = nums.size() - 1;
   while (lo <= hi)
   {
     int m = lo + (hi - lo) / 2;
@@ -119,7 +117,6 @@ const pyOriginal = `import sys
 from collections import defaultdict
 
 def word_frequencies(text):
-    """Count how often each word appears."""
     counts = defaultdict(int)
     for word in text.lower().split():
         word = word.strip(".,!?")
@@ -136,9 +133,7 @@ if __name__ == "__main__":
 const pyRenamed = `import sys
 from collections import defaultdict
 
-# totally different program
 def freq(s):
-    '''returns frequencies'''
     table = defaultdict(int)
     for token in s.lower().split():
         token = token.strip(";:?!")

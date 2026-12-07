@@ -1,18 +1,16 @@
 /**
- * GET /api/workspaces/:id/export → downloads every pair as a CSV file
- * (opens in Excel / Google Sheets), highest similarity first.
+ * GET /api/workspaces/:id/export  all pairs as CSV, highest similarity first
  */
 import { db } from "@/lib/db";
 import { ApiError, withErrors, type IdParams } from "@/lib/api";
 
-/** Quote a CSV cell. Also defuses "formula injection": a filename like
- *  =HYPERLINK(...) would otherwise run as a formula in Excel. */
+/** Escapes a CSV cell and neutralizes spreadsheet formula injection. */
 function cell(value: string | number): string {
   let s = String(value);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
-const pct = (x: number) => Math.round(x * 1000) / 10; // 0.9234 → 92.3
+const pct = (x: number) => Math.round(x * 1000) / 10;
 
 export const GET = withErrors(async (req: Request, { params }: IdParams) => {
   const { id } = await params;
@@ -30,7 +28,7 @@ export const GET = withErrors(async (req: Request, { params }: IdParams) => {
     },
   });
 
-  const origin = new URL(req.url).origin; // e.g. https://code-similarity-checker.vercel.app
+  const origin = new URL(req.url).origin;
   const header = [
     "File A", "File B", "Similarity %", "% of A found in B", "% of B found in A",
     "Jaccard %", "Matched blocks", "Shared fingerprints", "Comparison link",
@@ -47,10 +45,10 @@ export const GET = withErrors(async (req: Request, { params }: IdParams) => {
     `${origin}/r/${r.id}`,
   ]);
 
-  // "﻿" tells Excel the file is UTF-8 (so names like "José.py" look right)
-  const csv = "﻿" + [header, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+  // UTF-8 BOM so Excel detects the encoding
+  const csv = "\uFEFF" + [header, ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
   const safeTitle = workspace.title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().replace(/\s+/g, "-") || "workspace";
-  const asciiTitle = safeTitle.replace(/[^A-Za-z0-9_-]/g, "") || "workspace"; // for older browsers
+  const asciiTitle = safeTitle.replace(/[^A-Za-z0-9_-]/g, "") || "workspace"; // filename= fallback
 
   return new Response(csv, {
     headers: {

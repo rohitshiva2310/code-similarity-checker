@@ -1,7 +1,6 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-// Binary search for target in a sorted array
 int binarySearch(vector<int>& arr, int target) {
     int low = 0, high = arr.size() - 1;
     while (low <= high) {

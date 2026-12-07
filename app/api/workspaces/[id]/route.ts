@@ -1,6 +1,6 @@
 /**
- * GET    /api/workspaces/:id  → workspace + submissions + similarity leaderboard
- * DELETE /api/workspaces/:id  → deletes it and everything inside (cascade)
+ * GET    /api/workspaces/:id  workspace, submissions and top pairs
+ * DELETE /api/workspaces/:id  delete the workspace (cascades)
  */
 import { db } from "@/lib/db";
 import { ApiError, withErrors, type IdParams } from "@/lib/api";
@@ -14,7 +14,7 @@ export const GET = withErrors(async (_req: Request, { params }: IdParams) => {
     db.submission.findMany({
       where: { workspaceId: id },
       orderBy: { createdAt: "asc" },
-      // rawContent is left out on purpose — it's only needed in the diff viewer
+      // rawContent omitted; only the report endpoint returns file contents
       select: {
         id: true, filename: true, language: true, tokenCount: true,
         fingerprintCount: true, isTemplate: true, createdAt: true,
@@ -30,7 +30,7 @@ export const GET = withErrors(async (_req: Request, { params }: IdParams) => {
         submissionB: { select: { id: true, filename: true } },
       },
     }),
-    db.matchReport.count({ where: { workspaceId: id } }), // total, even past the 500 shown
+    db.matchReport.count({ where: { workspaceId: id } }),
   ]);
 
   return Response.json({ workspace, submissions, reports, reportCount });

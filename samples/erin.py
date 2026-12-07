@@ -1,9 +1,7 @@
 import sys
 from collections import defaultdict
 
-# totally different program
 def freq(s):
-    '''returns frequencies'''
     table = defaultdict(int)
     for token in s.lower().split():
         token = token.strip(";:?!")

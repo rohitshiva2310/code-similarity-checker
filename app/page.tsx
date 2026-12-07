@@ -1,4 +1,4 @@
-"use client"; // this page uses state, clicks and localStorage → it runs in the browser
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,7 @@ export default function HomePage() {
   const [mode, setMode] = useState<Mode>("CODE");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const recent = useRecentWorkspaces(); // saved in this browser's localStorage
+  const recent = useRecentWorkspaces();
 
   async function createWorkspace(e: React.FormEvent) {
     e.preventDefault();

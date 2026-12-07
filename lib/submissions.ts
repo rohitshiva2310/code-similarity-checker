@@ -1,12 +1,10 @@
 /**
- * lib/submissions.ts — what happens when ONE submission is added.
- *
- *  1. clean the text, detect the language, fingerprint it   (lib/similarity.ts)
- *  2. save Submission + all its Fingerprints in one transaction
- *  3. ask Postgres (using the [workspaceId, hash, submissionId] index):
- *     "which OTHER submissions share at least one of these hashes?"
- *     → only those candidates get compared, never all N² pairs
- *  4. compare with each candidate and save a MatchReport per pair
+ * Adds one submission to a workspace:
+ *  1. normalize and fingerprint the text
+ *  2. store the submission and its fingerprints in one transaction
+ *  3. find candidate submissions sharing at least one hash, using the
+ *     (workspaceId, hash, submissionId) index, instead of comparing all pairs
+ *  4. compare against each candidate and store a MatchReport per pair
  */
 import { db } from "@/lib/db";
 import { ApiError } from "@/lib/api";
@@ -40,8 +38,8 @@ export interface AddSubmissionResult {
 }
 
 /**
- * Normalise the text ONCE, then use the SAME string for fingerprinting and
- * for storing — otherwise highlight offsets would point at the wrong place.
+ * Strips the BOM and normalizes line endings. The result is both fingerprinted
+ * and stored, so highlight offsets stay valid.
  */
 export function cleanText(raw: string): string {
   return raw.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
@@ -69,7 +67,7 @@ export async function addSubmission(
     w: workspace.windowSize,
   });
 
-  // ── 2. save submission + fingerprints together (all or nothing) ──
+  // ── 2. store submission + fingerprints atomically ──
   const submission = await db.$transaction(
     async (tx) => {
       const s = await tx.submission.create({
@@ -96,7 +94,7 @@ export async function addSubmission(
       }
       return s;
     },
-    { timeout: 30_000 }, // default is 5 s; a big file over a slow link can take longer
+    { timeout: 30_000 }, // large inserts can exceed the 5 s default
   );
 
   const result: AddSubmissionResult = {
@@ -110,7 +108,7 @@ export async function addSubmission(
     topMatch: null,
   };
 
-  // Templates (starter code) are never compared — they're only used to ignore hashes.
+  // Templates are not compared; their hashes are only used for exclusion.
   if (input.isTemplate || fingerprints.length === 0) return result;
 
   // ── 3. candidate search via the index ──
@@ -127,7 +125,7 @@ export async function addSubmission(
   if (candidates.length === 0) return result;
   const candidateIds = candidates.map((c) => c.submissionId);
 
-  // Hashes from starter-code templates are ignored when scoring.
+  // Hashes from templates are excluded from scoring.
   const templateRows = await db.fingerprint.findMany({
     where: { workspaceId: workspace.id, submission: { isTemplate: true } },
     select: { hash: true },
@@ -135,7 +133,7 @@ export async function addSubmission(
   });
   const templateHashes = new Set(templateRows.map((r) => r.hash));
 
-  // Load every candidate's fingerprints in ONE query, then group them.
+  // Load all candidate fingerprints in one query and group by submission.
   const candidateFps = await db.fingerprint.findMany({
     where: { submissionId: { in: candidateIds } },
     select: { submissionId: true, hash: true, startOffset: true, endOffset: true },
@@ -151,12 +149,12 @@ export async function addSubmission(
   const reports = [];
   for (const otherId of candidateIds) {
     const otherFps = bySubmission.get(otherId) ?? [];
-    // Rule from Stage 2: submission A is always the one with the smaller id
+    // Pairs are stored with the smaller id as submission A
     const newIsA = submission.id < otherId;
     const cmp = newIsA
       ? compareFingerprints(fingerprints, otherFps, templateHashes)
       : compareFingerprints(otherFps, fingerprints, templateHashes);
-    if (cmp.matchedCount === 0) continue; // only template code was shared
+    if (cmp.matchedCount === 0) continue; // only template hashes were shared
     reports.push({
       workspaceId: workspace.id,
       submissionAId: newIsA ? submission.id : otherId,
@@ -166,7 +164,7 @@ export async function addSubmission(
       scoreB: cmp.scoreB,
       maxScore: cmp.maxScore,
       matchedCount: cmp.matchedCount,
-      matchedSpans: cmp.matchedSpans as unknown as object, // plain JSON array
+      matchedSpans: cmp.matchedSpans as unknown as object,
     });
   }
   if (reports.length > 0) {

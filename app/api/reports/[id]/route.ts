@@ -1,7 +1,6 @@
 /**
- * GET /api/reports/:id → everything the side-by-side diff viewer needs:
- *   both files' full text + the matched character ranges
- *   matchedSpans: [{ aStart, aEnd, bStart, bEnd }]  (offsets into rawContent)
+ * GET /api/reports/:id  scores, both files' contents and matched ranges
+ * matchedSpans: [{ aStart, aEnd, bStart, bEnd }] as offsets into rawContent
  */
 import { db } from "@/lib/db";
 import { ApiError, withErrors, type IdParams } from "@/lib/api";

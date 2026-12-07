@@ -1,9 +1,8 @@
 /**
- * POST /api/workspaces      body: { "title": "CS101 HW3", "mode": "CODE" | "PROSE" }
+ * POST /api/workspaces   body: { title, mode: "CODE" | "PROSE" }
  *
- * There is deliberately NO "list all workspaces" endpoint: without accounts,
- * that would let anyone see everyone's workspaces. The workspace id (a random
- * UUID) is the secret link; the browser remembers your own workspaces.
+ * There is no list endpoint: workspaces are unauthenticated and accessed
+ * only by their unguessable UUID.
  */
 import { db } from "@/lib/db";
 import { ApiError, withErrors } from "@/lib/api";

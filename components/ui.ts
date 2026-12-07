@@ -1,4 +1,4 @@
-// Shared Tailwind class strings, so every card/button looks the same.
+// Shared Tailwind class strings.
 export const card =
   "rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-neutral-900";
 export const btn =

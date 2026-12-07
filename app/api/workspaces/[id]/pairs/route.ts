@@ -1,8 +1,7 @@
 /**
- * GET /api/workspaces/:id/pairs → EVERY pair (no 500 limit), in a compact
- * shape for the heatmap:
+ * GET /api/workspaces/:id/pairs  all pairs in a compact form for the heatmap
  *   { submissions: [{ id, filename }], pairs: [{ id, a, b, score }] }
- * Starter-code files are left out (they're never compared).
+ * Templates are excluded.
  */
 import { db } from "@/lib/db";
 import { ApiError, withErrors, type IdParams } from "@/lib/api";

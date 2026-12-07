@@ -1,14 +1,9 @@
 /**
- * lib/similarity.ts — the similarity engine (Stage 3)
+ * Similarity engine: tokenization, Rabin-Karp k-gram hashing, winnowing and
+ * fingerprint comparison. No database or framework dependencies.
  *
- * Pure TypeScript: no database, no React, no Next.js imports.
- * Pipeline:  source text → tokens (with original offsets) → k-gram hashes
- *            (Rabin-Karp rolling hash) → winnowing → fingerprints
- *            fingerprints of A + B → scores + matched highlight spans
- *
- * IMPORTANT: all offsets are JavaScript string indices into the EXACT string
- * you pass in. Store that same string in the DB (Submission.rawContent), so
- * the diff viewer can do rawContent.slice(start, end) and get the right text.
+ * Offsets are string indices into the exact input text, so the stored text
+ * must be identical to the text that was fingerprinted.
  */
 
 // ───────────────────────────── Types ─────────────────────────────
@@ -53,7 +48,7 @@ export interface FingerprintOptions {
   w: number; // winnowing window size
 }
 
-/** Defaults chosen in Stage 3 ("balanced"). */
+/** Default k-gram and window sizes per mode. */
 export const DEFAULT_PARAMS: Record<Mode, { k: number; w: number }> = {
   CODE: { k: 10, w: 5 },
   PROSE: { k: 20, w: 10 },
@@ -172,7 +167,7 @@ function tokenizeProse(source: string): Token[] {
   const isWordChar = /[\p{L}\p{N}]/u;
   let i = 0;
   for (const ch of source) {
-    // `for...of` walks real characters (emoji etc. can be 2 string units)
+    // for...of iterates code points (some characters span two UTF-16 units)
     if (isWordChar.test(ch)) {
       tokens.push({ text: ch.toLowerCase(), start: i, end: i + ch.length });
     }
@@ -347,10 +342,9 @@ function tokenizeCode(src: string, language: Language): Token[] {
 
 // ─────────────────────── Rabin-Karp k-gram hashing ───────────────────────
 
-// Hashes are computed modulo the Mersenne prime 2^61 − 1, so every hash is
-// < 2^61 and always fits in Postgres BIGINT (signed 64-bit).
-// (BigInt(...) instead of 123n literals because Next.js's default tsconfig
-//  targets ES2017, where `n` literals are a compile error.)
+// Hashes are reduced modulo the Mersenne prime 2^61 − 1, so they fit in a
+// signed 64-bit BIGINT. BigInt() is used instead of `n` literals because the
+// tsconfig target (ES2017) does not support them.
 const MOD = BigInt("2305843009213693951"); // 2^61 − 1
 const BASE = BigInt("1000000007");
 
@@ -446,7 +440,7 @@ export function fingerprintDocument(
 
 // ───────────────────────── Comparison & highlights ─────────────────────────
 
-/** Max position pairs we create for one hash that repeats many times. */
+/** Caps the position pairs generated for a frequently repeated hash. */
 const MAX_PAIRS_PER_HASH = 16;
 
 /**
@@ -512,7 +506,7 @@ export function mergeMatchedSpans(pairs: MatchedSpan[]): MatchedSpan[] {
   const sorted = [...pairs].sort((p, q) => p.aStart - q.aStart || p.bStart - q.bStart);
   const blocks: MatchedSpan[] = [];
   for (const p of sorted) {
-    // Search recent blocks first — the matching one is almost always near the end
+    // Search from the end: the matching block is usually the most recent one
     let target: MatchedSpan | undefined;
     for (let i = blocks.length - 1; i >= 0; i--) {
       const blk = blocks[i];
@@ -530,8 +524,8 @@ export function mergeMatchedSpans(pairs: MatchedSpan[]): MatchedSpan[] {
       blocks.push({ ...p });
     }
   }
-  // Drop blocks fully contained (on both sides) inside a bigger block —
-  // these come from repeated short patterns and only add noise.
+  // Drop blocks contained (on both sides) in a larger block; these come from
+  // repeated short patterns.
   return blocks.filter(
     (x) =>
       !blocks.some(
@@ -544,7 +538,7 @@ export function mergeMatchedSpans(pairs: MatchedSpan[]): MatchedSpan[] {
   );
 }
 
-/** Merge overlapping [start, end) ranges on ONE side (handy for the viewer). */
+/** Merges overlapping [start, end) ranges on one side. */
 export function mergeRanges(ranges: Array<[number, number]>): Array<[number, number]> {
   const sorted = [...ranges].sort((x, y) => x[0] - y[0]);
   const out: Array<[number, number]> = [];

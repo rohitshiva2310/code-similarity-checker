@@ -7,6 +7,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
+    // CLI commands use the direct (non-pooled) connection
     url: env("DIRECT_URL"),
   },
 });

@@ -22,31 +22,33 @@ enum Language {
 }
 
 model Workspace {
-  id           String        @id @default(uuid())
-  title        String
-  mode         WorkspaceMode @default(CODE)
-  kSize        Int
-  windowSize   Int
-  createdAt    DateTime      @default(now())
+  id         String        @id @default(uuid()) // unguessable; used in share links
+  title      String
+  mode       WorkspaceMode @default(CODE)
+  kSize      Int           // k-gram length used for this workspace
+  windowSize Int           // winnowing window w used for this workspace
+  createdAt  DateTime      @default(now())
+
   submissions  Submission[]
   fingerprints Fingerprint[]
   reports      MatchReport[]
 }
 
 model Submission {
-  id               String        @id @default(cuid())
+  id               String    @id @default(cuid())
   workspaceId      String
-  workspace        Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   filename         String
-  language         Language      @default(TEXT)
+  language         Language  @default(TEXT)
   rawContent       String
-  tokenCount       Int           @default(0)
-  fingerprintCount Int           @default(0)
-  isTemplate       Boolean       @default(false)
-  createdAt        DateTime      @default(now())
-  fingerprints     Fingerprint[]
-  reportsAsA       MatchReport[] @relation("SubmissionA")
-  reportsAsB       MatchReport[] @relation("SubmissionB")
+  tokenCount       Int       @default(0)
+  fingerprintCount Int       @default(0)
+  isTemplate       Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+
+  fingerprints Fingerprint[]
+  reportsAsA   MatchReport[] @relation("SubmissionA")
+  reportsAsB   MatchReport[] @relation("SubmissionB")
 
   @@index([workspaceId, createdAt])
 }
@@ -57,11 +59,11 @@ model Fingerprint {
   workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   submissionId String
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  hash         BigInt
-  startOffset  Int
-  endOffset    Int
+  hash         BigInt     // 64-bit Rabin-Karp hash
+  startOffset  Int        // char offset in rawContent (inclusive)
+  endOffset    Int        // char offset in rawContent (exclusive)
 
-  @@index([workspaceId, hash, submissionId])
+  @@index([workspaceId, hash, submissionId]) // candidate lookup by shared hash
   @@index([submissionId])
 }
 
@@ -69,16 +71,16 @@ model MatchReport {
   id            String     @id @default(cuid())
   workspaceId   String
   workspace     Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  submissionAId String
+  submissionAId String     // rule: always the smaller id of the pair
   submissionA   Submission @relation("SubmissionA", fields: [submissionAId], references: [id], onDelete: Cascade)
   submissionBId String
   submissionB   Submission @relation("SubmissionB", fields: [submissionBId], references: [id], onDelete: Cascade)
-  jaccard       Float
-  scoreA        Float
-  scoreB        Float
-  maxScore      Float
+  jaccard       Float      // |A∩B| / |A∪B|
+  scoreA        Float      // share of A's fingerprints found in B
+  scoreB        Float      // share of B's fingerprints found in A
+  maxScore      Float      // max(scoreA, scoreB), used for ranking + colors
   matchedCount  Int
-  matchedSpans  Json
+  matchedSpans  Json       // [{ aStart, aEnd, bStart, bEnd }]
   createdAt     DateTime   @default(now())
 
   @@unique([submissionAId, submissionBId])

@@ -1,20 +1,19 @@
 /**
  * POST /api/workspaces/:id/submissions      (multipart/form-data)
  *
- *   files       one or more files   (repeat the field for several files)
- *   pasteText   optional pasted code/text
- *   pasteName   optional name for the pasted text, e.g. "alice.py"
- *               (the extension decides the language in CODE workspaces)
- *   isTemplate  "true" → treat everything in this upload as starter code
+ *   files       one or more files (repeated field)
+ *   pasteText   optional pasted text
+ *   pasteName   optional name for the pasted text; its extension sets the language
+ *   isTemplate  "true" marks the whole upload as starter code
  *
- * Files are processed one after another, so files in the SAME upload are
- * compared with each other too. A bad file doesn't stop the others.
+ * Files are processed sequentially so files in the same upload are compared
+ * with each other. Per-file failures are reported without aborting the batch.
  */
 import { db } from "@/lib/db";
 import { ApiError, withErrors, type IdParams } from "@/lib/api";
 import { addSubmission, MAX_FILES_PER_UPLOAD, type AddSubmissionResult } from "@/lib/submissions";
 
-export const maxDuration = 60; // seconds — Vercel's limit for this function
+export const maxDuration = 60; // seconds
 
 export const POST = withErrors(async (req: Request, { params }: IdParams) => {
   const { id } = await params;
@@ -59,6 +58,6 @@ export const POST = withErrors(async (req: Request, { params }: IdParams) => {
     }
   }
 
-  // 201 if anything was saved, 400 if every single file failed
+  // 201 if at least one file was saved, otherwise 400
   return Response.json({ created, failed }, { status: created.length > 0 ? 201 : 400 });
 });

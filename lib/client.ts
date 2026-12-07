@@ -1,7 +1,4 @@
-/**
- * lib/client.ts — helpers used by the PAGES (browser side).
- * Types mirror the JSON our API routes return.
- */
+/** Client-side API types and helpers. */
 import { useSyncExternalStore } from "react";
 
 export type Mode = "CODE" | "PROSE";
@@ -39,7 +36,7 @@ export interface ReportRow {
 export interface WorkspaceData {
   workspace: WorkspaceInfo;
   submissions: SubmissionInfo[];
-  reports: ReportRow[]; // top 500, highest first
+  reports: ReportRow[]; // top 500 by maxScore
   reportCount: number; // total number of pairs
 }
 
@@ -68,7 +65,7 @@ export interface UploadResult {
   failed: { filename: string; error: string }[];
 }
 
-/** fetch() + JSON + turns API errors ({ error: "..." }) into thrown Errors. */
+/** Fetches JSON and throws an Error (with status) for API error responses. */
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   const body = await res.json().catch(() => null);
@@ -90,9 +87,9 @@ export function scoreClasses(score: number): string {
   return "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200";
 }
 
-// ─────────────── "Your workspaces" list, remembered in this browser ───────────────
-// No accounts, so the browser keeps the list. Wrapped in try/catch because
-// localStorage can be unavailable (private mode, blocked storage, server render).
+// ─────────────── Recently opened workspaces (localStorage) ───────────────
+// localStorage access is wrapped in try/catch: it can be unavailable
+// (private mode, blocked storage, server rendering).
 
 const KEY = "similarity-checker:workspaces";
 const EMPTY: RecentWorkspace[] = [];
@@ -100,7 +97,7 @@ const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined;
 let cachedList: RecentWorkspace[] = EMPTY;
 
-/** React hook: the remembered list, re-rendering when it changes. */
+/** Subscribes to the stored workspace list. */
 export function useRecentWorkspaces(): RecentWorkspace[] {
   return useSyncExternalStore(
     (onChange) => {
@@ -108,7 +105,7 @@ export function useRecentWorkspaces(): RecentWorkspace[] {
       return () => listeners.delete(onChange);
     },
     () => {
-      // must return the SAME array until storage actually changes
+      // stable reference until the stored value changes
       let raw: string | null = null;
       try {
         raw = localStorage.getItem(KEY);
@@ -119,7 +116,7 @@ export function useRecentWorkspaces(): RecentWorkspace[] {
       }
       return cachedList;
     },
-    () => EMPTY, // on the server there is no localStorage
+    () => EMPTY, // server snapshot
   );
 }
 
@@ -144,7 +141,7 @@ function saveRecent(list: RecentWorkspace[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, 50)));
   } catch {
-    /* storage unavailable — the app still works, it just won't remember */
+    /* storage unavailable */
   }
   listeners.forEach((fn) => fn());
 }
