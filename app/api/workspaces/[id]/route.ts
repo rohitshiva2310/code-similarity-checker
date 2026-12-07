@@ -10,7 +10,7 @@ export const GET = withErrors(async (_req: Request, { params }: IdParams) => {
   const workspace = await db.workspace.findUnique({ where: { id } });
   if (!workspace) throw new ApiError(404, "Workspace not found");
 
-  const [submissions, reports] = await Promise.all([
+  const [submissions, reports, reportCount] = await Promise.all([
     db.submission.findMany({
       where: { workspaceId: id },
       orderBy: { createdAt: "asc" },
@@ -30,9 +30,10 @@ export const GET = withErrors(async (_req: Request, { params }: IdParams) => {
         submissionB: { select: { id: true, filename: true } },
       },
     }),
+    db.matchReport.count({ where: { workspaceId: id } }), // total, even past the 500 shown
   ]);
 
-  return Response.json({ workspace, submissions, reports });
+  return Response.json({ workspace, submissions, reports, reportCount });
 });
 
 export const DELETE = withErrors(async (_req: Request, { params }: IdParams) => {

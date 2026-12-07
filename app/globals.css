@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Dark mode follows the computer's setting, but ONLY on screen:
+   printed / PDF pages always use the light colors. */
+@custom-variant dark (@media screen and (prefers-color-scheme: dark));
+
 :root {
   --background: #fafafa;
   --foreground: #171717;
@@ -13,7 +17,7 @@
 }
 
 /* Dark mode follows the computer's setting automatically */
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
@@ -33,4 +37,16 @@ body {
 }
 .flash {
   animation: flash 1.2s ease-out;
+}
+
+/* Printing / "Save as PDF": keep the highlight colors (browsers drop
+   background colors when printing unless told not to) */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

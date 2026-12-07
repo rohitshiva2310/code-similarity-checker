@@ -14,6 +14,8 @@ It uses the **winnowing** algorithm (Schleimer, Wilkerson & Aiken, SIGMOD 2003),
 - **Starter-code exclusion:** mark a template file and its fingerprints are ignored when scoring, so shared boilerplate doesn't cause false positives.
 - **Two kinds of score:** Jaccard similarity, plus "% of A found in B" and "% of B found in A". The second catches a small file pasted into a large one, which Jaccard alone underrates.
 - **Ranked leaderboard:** red ≥ 70%, amber 40–69%, green < 40%.
+- **Similarity heatmap:** an N × N matrix of every pair. "Group similar" ordering puts files that copied from each other side by side, so a cheating ring shows up as one red block; an A–Z order is also available.
+- **Exports:** download all pairs as a CSV (opens in Excel / Google Sheets, with a link to each comparison), and save any comparison as a PDF with its colored highlights.
 - **Side-by-side diff viewer:** one color per matching block on both sides; click a block to jump to its match.
 - **No accounts:** each workspace is an unguessable UUID link, and your browser remembers your own workspaces. Light and dark mode follow your system setting.
 
@@ -76,7 +78,9 @@ Deleting a workspace or submission cascades to its fingerprints and reports.
 | Method | Route | Description |
 |---|---|---|
 | `POST` | `/api/workspaces` | Create a workspace `{ title, mode: "CODE" \| "PROSE" }` |
-| `GET` | `/api/workspaces/:id` | Workspace + submissions + leaderboard |
+| `GET` | `/api/workspaces/:id` | Workspace + submissions + leaderboard (top 500) + total pair count |
+| `GET` | `/api/workspaces/:id/pairs` | Every pair in a compact form, for the heatmap |
+| `GET` | `/api/workspaces/:id/export` | Every pair as a CSV download |
 | `DELETE` | `/api/workspaces/:id` | Delete a workspace and everything in it |
 | `POST` | `/api/workspaces/:id/submissions` | Multipart: `files` (repeatable), `pasteText`, `pasteName`, `isTemplate` |
 | `DELETE` | `/api/submissions/:id` | Delete one submission and its reports |
@@ -125,7 +129,7 @@ Sample files are in `samples/`. Upload `starter.cpp` first with "This is starter
 
 - Uploading a template after student files doesn't recalculate earlier reports.
 - Python indentation is ignored, so code differing only in block structure may look more similar than it is.
-- Ideas: pairwise similarity heatmap, `.zip` upload, AST-based structural matching, CSV/PDF export, read-only share links.
+- Ideas: `.zip` upload, AST-based structural matching.
 
 ## References
 

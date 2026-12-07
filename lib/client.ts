@@ -39,7 +39,8 @@ export interface ReportRow {
 export interface WorkspaceData {
   workspace: WorkspaceInfo;
   submissions: SubmissionInfo[];
-  reports: ReportRow[];
+  reports: ReportRow[]; // top 500, highest first
+  reportCount: number; // total number of pairs
 }
 
 export interface Span {

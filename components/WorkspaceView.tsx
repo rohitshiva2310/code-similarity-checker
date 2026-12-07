@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, forgetWorkspace, rememberWorkspace, type WorkspaceData } from "@/lib/client";
 import { UploadPanel } from "@/components/UploadPanel";
 import { SubmissionList } from "@/components/SubmissionList";
-import { Leaderboard } from "@/components/Leaderboard";
+import { ResultsPanel } from "@/components/ResultsPanel";
 import { btn, card, muted } from "@/components/ui";
 
 export function WorkspaceView({ id }: { id: string }) {
@@ -91,7 +91,7 @@ export function WorkspaceView({ id }: { id: string }) {
     return <main className={`mx-auto w-full max-w-6xl px-4 py-12 text-sm ${muted}`}>Loading…</main>;
   }
 
-  const { workspace, submissions, reports } = data;
+  const { workspace, submissions, reports, reportCount } = data;
   const templateCount = submissions.filter((s) => s.isTemplate).length;
 
   return (
@@ -125,7 +125,12 @@ export function WorkspaceView({ id }: { id: string }) {
           <SubmissionList submissions={submissions} onDeleted={load} />
         </div>
         <div>
-          <Leaderboard reports={reports} submissionCount={submissions.length - templateCount} />
+          <ResultsPanel
+            workspaceId={workspace.id}
+            reports={reports}
+            reportCount={reportCount}
+            submissionCount={submissions.length - templateCount}
+          />
         </div>
       </div>
     </main>

@@ -70,22 +70,23 @@ export const DiffPane = forwardRef<
   const lineCount = useMemo(() => text.split("\n").length, [text]);
 
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-900">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border print:break-inside-auto print:overflow-visible border-black/10 bg-white dark:border-white/10 dark:bg-neutral-900">
       <div className="border-b border-black/10 px-4 py-2 text-sm font-medium dark:border-white/10">
         <span className="mr-2 rounded bg-black/5 px-1.5 py-0.5 text-xs dark:bg-white/10">{side.toUpperCase()}</span>
         {filename}
       </div>
-      <div ref={ref} className="relative max-h-[70vh] overflow-auto">
+      <div ref={ref} className="relative max-h-[70vh] overflow-auto print:max-h-none print:overflow-visible">
         <div className="flex font-mono text-xs leading-5">
           {!wrap && (
             <pre
               aria-hidden="true"
-              className="sticky left-0 select-none border-r border-black/5 bg-neutral-50 px-2 py-3 text-right text-neutral-400 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-600"
+              className="sticky left-0 select-none border-r print:hidden border-black/5 bg-neutral-50 px-2 py-3 text-right text-neutral-400 dark:border-white/10 dark:bg-neutral-950 dark:text-neutral-600"
             >
               {Array.from({ length: lineCount }, (_, i) => i + 1).join("\n")}
             </pre>
           )}
-          <pre className={`flex-1 px-3 py-3 ${wrap ? "whitespace-pre-wrap break-words" : ""}`}>
+          {/* when printing, long lines wrap instead of being cut off at the page edge */}
+          <pre className={`flex-1 px-3 py-3 ${wrap ? "whitespace-pre-wrap break-words" : "print:whitespace-pre-wrap print:break-all"}`}>
             {segments.map((seg, i) =>
               seg.block === null ? (
                 <span key={i}>{seg.text}</span>

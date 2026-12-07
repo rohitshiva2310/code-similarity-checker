@@ -88,13 +88,33 @@ export function ReportView({ id }: { id: string }) {
   }
 
   const wrap = report.workspace.mode === "PROSE";
+
+  // "Download PDF" = the browser's own print dialog → "Save as PDF".
+  // The page title becomes the suggested file name.
+  function downloadPdf() {
+    const previous = document.title;
+    document.title = `${report!.submissionA.filename} vs ${report!.submissionB.filename} - similarity report`;
+    window.addEventListener("afterprint", () => (document.title = previous), { once: true });
+    window.print();
+  }
   const range = (r: number[]) => (r[0] === r[1] ? `line ${r[0]}` : `lines ${r[0]}–${r[1]}`);
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8">
-      <Link href={`/w/${report.workspace.id}`} className={`text-sm ${muted} hover:underline`}>
-        ← {report.workspace.title}
-      </Link>
+      <div className="flex items-center gap-3 print:hidden">
+        <Link href={`/w/${report.workspace.id}`} className={`text-sm ${muted} hover:underline`}>
+          ← {report.workspace.title}
+        </Link>
+        <button className={`${btn} ml-auto`} onClick={downloadPdf}>
+          Download PDF
+        </button>
+      </div>
+
+      {/* only visible on the printed / PDF page */}
+      <p className="mb-2 hidden text-xs text-neutral-500 print:block">
+        Similarity Checker report · {report.workspace.title} · {new Date().toLocaleString()} ·{" "}
+        {typeof window !== "undefined" ? window.location.href : ""}
+      </p>
 
       <header className="mt-2 mb-4 flex flex-wrap items-center gap-3">
         <ScoreBadge score={report.maxScore} large />
@@ -124,7 +144,7 @@ export function ReportView({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 print:grid-cols-1">
         <DiffPane
           ref={paneA}
           side="a"
@@ -144,7 +164,7 @@ export function ReportView({ id }: { id: string }) {
           onBlockClick={(b) => scrollToBlock(paneA.current, "a", b)}
         />
       </div>
-      <p className={`mt-3 text-xs ${muted}`}>
+      <p className={`mt-3 text-xs ${muted} print:hidden`}>
         Each color is one matching block. Click a highlighted block to jump to its match on the other side.
       </p>
     </main>
